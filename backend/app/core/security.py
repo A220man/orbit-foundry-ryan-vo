@@ -1,6 +1,7 @@
 import hashlib
 import secrets
 import base64
+from fastapi import Request
 from typing import Optional
 
 
@@ -55,3 +56,25 @@ class SessionManager:
 
 # Global session manager instance
 session_manager = SessionManager()
+
+def get_current_user(request: Request) -> dict:
+    """Dependency to get current authenticated user from session cookie.
+    
+    Returns user dict with user_id, username, roles.
+    Raises HTTPException 401 if not authenticated.
+    """
+    from fastapi import HTTPException
+    session_id = request.cookies.get("orbitsession")
+    if not session_id:
+        raise HTTPException(status_code=401, detail="Unauthenticated")
+    
+    session = session_manager.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=401, detail="Session expired")
+    
+    return {
+        "user_id": session["user_id"],
+        "username": session["username"],
+        "roles": session["roles"],
+    }
+
