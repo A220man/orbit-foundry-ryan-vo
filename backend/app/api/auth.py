@@ -6,7 +6,8 @@ import base64
 import hashlib
 import os
 
-from app.core.security import PKCEUtils, session_manager
+from fastapi import Depends
+from app.core.security import PKCEUtils, session_manager, get_current_user
 from app.core.config import get_settings
 from app.models.schemas import APIResponse
 
@@ -153,21 +154,13 @@ async def logout(response: Response):
 
 
 @router.get("/me", response_model=APIResponse)
-async def me(request: Request):
+async def me(current_user: dict = Depends(get_current_user)):
     """Get current user info from session."""
-    session_id = request.cookies.get("orbitsession")
-    if not session_id:
-        return APIResponse(success=False, data=None, error="Unauthorized")
-    
-    session = session_manager.get_session(session_id)
-    if not session:
-        return APIResponse(success=False, data=None, error="Session expired")
-    
     return APIResponse(
         success=True,
         data={
-            "user_id": session["user_id"],
-            "username": session["username"],
-            "roles": session["roles"],
+            "user_id": current_user["user_id"],
+            "username": current_user["username"],
+            "roles": current_user["roles"],
         }
     )
