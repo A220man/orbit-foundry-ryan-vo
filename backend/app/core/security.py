@@ -1,6 +1,7 @@
 import hashlib
 import secrets
 import base64
+import hmac
 from fastapi import Request
 from typing import Optional
 
@@ -20,6 +21,15 @@ class PKCEUtils:
         challenge = base64.urlsafe_b64encode(hash_obj.digest()).decode('utf-8')
         # Remove trailing '=' characters
         return challenge.rstrip('=')
+    
+    @staticmethod
+    def verify_code_verifier(code_verifier: str, code_challenge: str) -> bool:
+        """Verify a code verifier against a code challenge"""
+        from fastapi import HTTPException
+        expected_challenge = PKCEUtils.generate_code_challenge(code_verifier)
+        if not hmac.compare_digest(expected_challenge, code_challenge):
+            raise HTTPException(status_code=400, detail="Invalid code verifier")
+        return True
     
     @staticmethod
     def generate_state(length: int = 32) -> str:
@@ -77,4 +87,3 @@ def get_current_user(request: Request) -> dict:
         "username": session["username"],
         "roles": session["roles"],
     }
-

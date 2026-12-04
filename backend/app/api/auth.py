@@ -90,6 +90,12 @@ async def callback(request: Request):
     if not code_verifier:
         raise HTTPException(status_code=400, detail="Missing code verifier")
     
+    # Verify PKCE code challenge matches code verifier
+    code_challenge = request.query_params.get("code_challenge")
+    if not code_challenge:
+        raise HTTPException(status_code=400, detail="Missing code challenge parameter")
+    PKCEUtils.verify_code_verifier(code_verifier, code_challenge)
+    
     # Exchange authorization code for tokens
     token_params = {
         "grant_type": "authorization_code",
