@@ -23,23 +23,17 @@ async def login(request: Request):
     """
     settings = get_settings()
     
-    # Demo mode: create local session
+    # Demo mode: create local session and redirect to frontend
     if not settings.oidc_enabled or settings.demo_mode:
         user_id = "demo-user"
         username = "Demo User"
         roles = ["viewer"]
         session_id = session_manager.create_session(user_id, username, roles)
         
-        # Set session cookie
-        response = JSONResponse({"success": True, "session_id": session_id})
-        response.set_cookie(
-            key="orbitsession",
-            value=session_id,
-            httponly=True,
-            samesite="lax",
-            secure=False,  # True in production with HTTPS
-            path="/",
-        )
+        # Build frontend URL and set cookie via redirect headers
+        frontend_url = "http://localhost:5173/"
+        response = RedirectResponse(url=frontend_url, status_code=307)
+        response.headers["Set-Cookie"] = f"orbitsession={session_id}; HttpOnly; SameSite=Lax; Path=/; Secure=False"
         return response
     
     # Production: generate PKCE parameters and redirect to Keycloak
