@@ -79,16 +79,12 @@ async def callback(request: Request):
             status_code=400,
         )
     
-    # Get code verifier from session cookies (works with or without SessionMiddleware)
-    # Try session first, fall back to cookies
-    code_verifier = request.cookies.get("orbitsession")
-    if not code_verifier:
-        # SessionMiddleware may not be installed (test environment); 
-        # check if we can access session via scope
-        try:
-            code_verifier = request.session.get("oidc_code_verifier")
-        except (AssertionError, Exception):
-            code_verifier = None
+    # Get code verifier from session (stored during PKCE login)
+    # SessionMiddleware may not be installed (test environment)
+    try:
+        code_verifier = request.session.get("oidc_code_verifier")
+    except (AssertionError, Exception):
+        code_verifier = None
     
     if not code_verifier:
         raise HTTPException(status_code=400, detail="Missing code verifier")
