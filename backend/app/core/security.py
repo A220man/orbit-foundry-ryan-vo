@@ -2,7 +2,7 @@ import hashlib
 import secrets
 import base64
 import hmac
-from fastapi import Request
+from fastapi import HTTPException, Request
 from typing import Optional
 
 
@@ -25,7 +25,6 @@ class PKCEUtils:
     @staticmethod
     def verify_code_verifier(code_verifier: str, code_challenge: str) -> bool:
         """Verify a code verifier against a code challenge"""
-        from fastapi import HTTPException
         expected_challenge = PKCEUtils.generate_code_challenge(code_verifier)
         if not hmac.compare_digest(expected_challenge, code_challenge):
             raise HTTPException(status_code=400, detail="Invalid code verifier")
@@ -73,7 +72,6 @@ def get_current_user(request: Request) -> dict:
     Returns user dict with user_id, username, roles.
     Raises HTTPException 401 if not authenticated.
     """
-    from fastapi import HTTPException
     session_id = request.cookies.get("orbitsession")
     if not session_id:
         raise HTTPException(status_code=401, detail="Unauthenticated")
